@@ -3,9 +3,18 @@ export class RequestRejected extends Error {
   constructor(public readonly status: number, message: string) { super(message); }
 }
 
+// Deployed host names, comma-separated, e.g. "nabz.vercel.app". Local hosts are always allowed.
+const deployedHosts = (process.env.NABZ_ALLOWED_HOSTS ?? "")
+  .split(",").map((h) => h.trim().toLowerCase()).filter((h) => h !== "" && h !== "*");
+
+function hostAllowed(host: string): boolean {
+  if (/^(localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/.test(host)) return true;
+  return deployedHosts.includes(host.toLowerCase());
+}
+
 export async function readLocalJson(request: Request, limit: number): Promise<unknown> {
   const host = request.headers.get("host");
-  if (!host || !/^(localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/.test(host)) {
+  if (!host || !hostAllowed(host)) {
     throw new RequestRejected(403, "Local demonstration host required");
   }
   const origin = request.headers.get("origin");

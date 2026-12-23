@@ -28,6 +28,22 @@ class Settings(BaseSettings):
     speech_provider: Literal["demo", "sarvam"] = "demo"
     sarvam_api_key: SecretStr | None = None
     provider_timeout_seconds: float = Field(default=20, gt=0, le=30)
+    # Host names the API answers to. Add the deployed host, e.g. ["nabz-api.onrender.com"].
+    allowed_hosts: list[str] = Field(
+        default_factory=lambda: ["localhost", "127.0.0.1", "api", "testserver"]
+    )
+
+    @field_validator("allowed_hosts")
+    @classmethod
+    def keep_local_hosts(cls, value: list[str]) -> list[str]:
+        hosts = [host.strip().lower() for host in value if host.strip()]
+        if "*" in hosts:
+            raise ValueError("List explicit host names; wildcards are not allowed")
+        # Local, Docker Compose and test hosts always stay allowed.
+        for local in ("localhost", "127.0.0.1", "api", "testserver"):
+            if local not in hosts:
+                hosts.append(local)
+        return hosts
 
     @field_validator("ollama_url")
     @classmethod

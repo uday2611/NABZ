@@ -57,7 +57,7 @@ def create_app(
     app.add_middleware(RequestGuard, settings=settings)
     app.add_middleware(
         TrustedHostMiddleware,
-        allowed_hosts=["localhost", "127.0.0.1", "api", "testserver"],
+        allowed_hosts=settings.allowed_hosts,
     )
 
     @app.exception_handler(RequestValidationError)
